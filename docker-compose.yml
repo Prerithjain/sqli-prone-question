@@ -1,0 +1,39 @@
+
+version: "3.9"
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: sqli_ctf_db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: ctf
+      MYSQL_USER: ctfuser
+      MYSQL_PASSWORD: ctfpass
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: sqli_ctf_web
+    ports:
+      - "8088:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: ctf
+      DB_USER: ctfuser
+      DB_PASS: ctfpass
+    volumes:
+      - ./web/src:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
